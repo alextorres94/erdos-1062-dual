@@ -1,13 +1,15 @@
 """Independent check of the G values used by the upper bound, with PySAT RC2 MaxSAT
 (clause encoding, no CP-SAT). Because G is nondecreasing, it suffices to confirm G at the last
 index before each increment and at the final index: those values bound every other entry from above.
-usage: crosscheck.py data.json [all]   ('all' checks every prefix)"""
+usage: crosscheck.py data.json [all|START]   ('all' checks every prefix; START: only indices with s > START)"""
 import sys, json, itertools, time
 from pysat.formula import WCNF
 from pysat.examples.rc2 import RC2
 d=json.load(open(sys.argv[1])); s,G=d['s'],d['G']
 if len(sys.argv)>2 and sys.argv[2]=='all': idx=range(len(s))
-else: idx=[k for k in range(len(s)) if k==len(s)-1 or G[k+1]>G[k]]
+else:
+    start=int(sys.argv[2]) if len(sys.argv)>2 else 0
+    idx=[k for k in range(len(s)) if (k==len(s)-1 or G[k+1]>G[k]) and s[k]>start]
 bad=0; t0=time.time()
 for k in idx:
     S=s[:k+1]; id={a:i+1 for i,a in enumerate(S)}; w=WCNF()

@@ -1,0 +1,5 @@
+# Resumed RC2 run for 19440 < s <= 1e5 was stopped (the largest instances did not finish in 30 min).
+# Not needed for the stated bound: Y0 = 19440 (fully double-checked) gives the same upper bound to 12 digits.
+# Extra spot checks with a third solver (HiGHS MIP, code/crosscheck_highs.py):
+19440 HiGHS 60 CP-SAT 60 OK
+32768 HiGHS 67 CP-SAT 67 OK

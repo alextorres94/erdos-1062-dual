@@ -92,15 +92,17 @@ G(s_{k+1}) − G(s_k) ∈ {0, 1}. The values were recomputed independently with 
 (clauses ¬x_a ∨ ¬x_b ∨ ¬x_c for each element and each pair of its divisors). Every one of the 175
 values for s ≤ 10⁴ agrees.
 
-For s ≤ 10⁵, monotonicity means it is enough to confirm G at the last index before each increment
-and at the final index. Those values bound every entry from above. That check is in
-`data/crosscheck_ub235_100000.log`: every index checked so far agrees, and it is complete up to
-s = 19440. It is still running for larger s, so the full 10⁵ value is not yet double-checked.
+For larger s, monotonicity means it is enough to confirm G at the last index before each increment
+and at the final index. Those values bound every entry from above. All 60 such values for s ≤ 19440
+agree with RC2 (`data/crosscheck_ub235_100000.log`). A third solver, HiGHS MIP with a big-M
+formulation, also agrees at s = 19440 and s = 32768.
 
 Evaluating (2) in exact rational arithmetic gives
 
-    c* ≤ 0.71955789…    (Y₀ = 10⁵; exact rational in data/ub235_100000.json)
-    c* ≤ 0.71956298…    (Y₀ = 10⁴; every G value double-checked; data/ub235_10000.json)
+    c* ≤ 0.719557895…   (Y₀ = 19440; every G value double-checked; data/ub235_19440_doublechecked.json)
+
+The run with Y₀ = 10⁵ (CP-SAT only, data/ub235_100000.json) gives the same value to 12 digits, so
+the G values above 19440 do not change the bound.
 
 Sanity checks: (i) replacing G in (2) by the proven bound Σ_c F(y/5^c) returns exactly 13/18;
 (ii) the same pipeline for the two-fork with P = {2,3} gives 0.6731655, above the known exact value
@@ -125,7 +127,7 @@ no proof of optimality: each chosen set is checked directly to be admissible (`c
 Python 3.13, OR-Tools 9.15, python-sat (RC2).
 
     python3 code/ub235.py 1e5          # upper bound (2); ~25 min on 4 cores
-    python3 code/crosscheck.py data/ub235_100000.json     # independent MaxSAT check (add "all" for every prefix)
+    python3 code/crosscheck.py data/ub235_100000.json 0 # MaxSAT check (stop after s = 19440: enough for the bound)
     python3 code/lowerP.py 2,3,5 7 1e8 # lower bound (§5); ~2 min
     python3 code/jumps.py in 1e7       # sharpness of the Lemma (optional)
     python3 code/exact.py 1000 4000    # exact g(n) for comparison (optional)

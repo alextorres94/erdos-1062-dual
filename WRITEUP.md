@@ -93,8 +93,8 @@ G(s_{k+1}) − G(s_k) ∈ {0, 1}. The values were recomputed independently with 
 values for s ≤ 10⁴ agrees.
 
 For larger s, monotonicity means it is enough to confirm G at the last index before each increment
-and at the final index. Those values bound every entry from above. All 60 such values for s ≤ 19440
-agree with RC2 (`data/crosscheck_ub235_100000.log`). A third solver, HiGHS MIP with a big-M
+and at the final index. Those values bound every entry from above. All 210 values for s ≤ 19440
+also agree with RC2, each run to optimality (`data/crosscheck_rc2_all_210_upto_19440.txt`). A third solver, HiGHS MIP with a big-M
 formulation, also agrees at s = 19440 and s = 32768.
 
 Evaluating (2) in exact rational arithmetic gives

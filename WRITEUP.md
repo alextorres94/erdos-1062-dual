@@ -3,11 +3,23 @@
 **Result.** Let g(n) be the largest size of a set A ⊆ {1,…,n} in which no element is a multiple of
 two other elements of A. Then
 
-    0.7195530 ≤ liminf g(n)/n ≤ limsup g(n)/n ≤ 0.7195579,
+    0.7195578030 ≤ liminf g(n)/n ≤ limsup g(n)/n ≤ 0.7195578162,
 
 and, with no computer at all, g(n) ≤ 13n/18 + F(n) for every n (F(n) = O(log n) below).
-The best previous bounds were 0.7195 ≤ c* ≤ 0.788 (Davis [D], Remark 5). The width of the
-interval shrinks from about 0.07 to 5·10⁻⁶.
+The best previous bounds were 0.7195 ≤ c* ≤ 0.788 (Davis [D], Remark 5).
+
+**Version 2 (28 Dec 2026).** Version 1 gave 0.7195530 ≤ c* ≤ 0.7195579, an interval of width
+4.8·10⁻⁶. This version narrows it to width 1.3·10⁻⁸, 371 times narrower. Two things are new:
+- **Lower bound (§5).** It uses the explicit construction with P = {2,3,5,7}, checked set by set. The
+  gain comes from the window: an element now leaves only at y = 11x, not at y = 7x. This step
+  relies on no solver's optimality claim.
+- **Upper bound (§4.2).** It uses exact values of G(s) up to Y₀ = 10⁷. These come from a
+  reformulation (Lemma 3) under which CP-SAT proves optimality in seconds; before, it did not finish.
+  Every value below the bound already proven in version 1 is certified by a smaller subproblem
+  (Lemma 4), which two different encodings solve to the same optimum.
+
+The version 1 upper bound 0.7195579 (double-checked with a second solver) stands as a fallback. With
+it, the interval is [0.7195578030, 0.7195578955], of width 9.2·10⁻⁸.
 
 Claim labels: **(a)** elementary-rigorous, proved here. **(d)** computational, with the checks stated.
 
@@ -108,19 +120,102 @@ Sanity checks: (i) replacing G in (2) by the proven bound Σ_c F(y/5^c) returns 
 (ii) the same pipeline for the two-fork with P = {2,3} gives 0.6731655, above the known exact value
 0.672966 [KK], as an upper bound must be.
 
-## 5. Lower bound by an explicit construction: c\* ≥ 0.7195530 (a + d)
+### 4.2 Exact G(s) beyond 10⁵, and the upper bound c\* ≤ 0.7195578162 (a + d)
 
-Take P = {2,3,5}, so φ = 4/15 and every u coprime to 30 has all prime factors ≥ 7. For each such
-u ≤ n, let T_u be an admissible set of 5-smooth numbers in (Y/7, Y], where Y = n/u, and put
-A = ∪_u u·T_u. Every element of A lies in (n/7, n].
+**Lemma 3 (a).** Let A be a finite set of positive integers. A has no element that is a multiple of
+two others if and only if A = M ∪ N, where:
+- M and N are disjoint antichains for divisibility;
+- no element of A is below an element of M;
+- each element of N has exactly one element of A below it, and that element is in M.
+
+*Proof.* (⇒) Let M be the set of elements with nothing of A below them, and N the rest. Each n ∈ N has
+exactly one d ∈ A below it. If something e ∈ A were below d, then e and d would both be below n.
+So d ∈ M. If n₁ | n₂ with both in N, then n₂ would have n₁ and the element below n₁ below it.
+(⇐) Every element has at most one element of A below it. ∎
+
+This gives a CP-SAT model with two Booleans per number:
+- M_i → no M_j and no N_j below i;
+- N_i → no N_j below i, and exactly one M_j below i.
+
+`code/mn.py` implements it. It reproduces all 313 version 1 values for s ≤ 10⁵ exactly
+(`code/run_mn.py 1e5`). It proves G(984150) = 112 in 5 s; CP-SAT on the version 1 encoding had not
+finished after 25 minutes. We computed G(s) for all 5-smooth s ≤ 2.88·10⁷
+(`data/g5_mn.txt`, each line with its optimal set, re-checked directly). Each step is 0 or 1.
+
+Above 10⁵ the bound G(y) ≤ G(y/5) + F(y) of §4 is not always sharp. For example G(1012500) = 112,
+while the bound gives 113. That is the slack the new upper bound removes.
+
+**Lemma 4 (a).** For k ≥ 1 let H_k(y) be the largest admissible set among the 5-smooth m ≤ y with
+v₅(m) < k. Then G(y) ≤ G(y/5^k) + H_k(y).
+
+*Proof.* The elements of A with v₅ ≥ k form 5^k·A′ with A′ admissible among the 5-smooth numbers
+≤ y/5^k. The rest are admissible among those with v₅ < k. ∎
+
+**Certification.** For every 5-smooth z ≤ Y₀ we need G(z) ≤ (the value used). By monotonicity it is
+enough to check this at the last point of each plateau of G. `code/certify_ub.py` checks it as
+follows:
+- **Where the value equals F(z) + C(z/5):** the version 1 Lemma already proves it.
+- **Elsewhere:** it finds a k with C(z/5^k) + H_k(z) equal to the value, where C is the certified
+  bound computed recursively. The H_k instances have about 255 numbers instead of about 500, and
+  each is solved twice: CP-SAT on the M/N model and CP-SAT on the version 1 encoding.
+
+For Y₀ = 10⁷, exactly 4 plateau ends needed more than the version 1 Lemma: z = 1012500, 1036800,
+3110400 and 3149280. Each was certified with k = 2, using H_2 at those points and at 944784, which
+enters through C(4723920). The instances have 253 to 299 numbers. Both encodings agree on every
+one: H_2 = 43, 43, 43, 47, 47. That took 50 to 1670 s each with the version 1 encoding, and a few
+seconds with the M/N model (`data/certify_ub_10000000.log`). At every other point the value used
+equals F(z) + C(z/5), so it is proven as in version 1.
+
+The bound (2) with these values gives **c\* ≤ 0.7195578162** (`data/ub_certified.json`).
+
+Checks we tried and could not use:
+- RC2 MaxSAT, SCIP, HiGHS and kissat did not finish H_2(1012500), nor G(196830), within 10 to 25
+  minutes. So, unlike version 1, the new values were checked with one solver and two encodings,
+  not with two solvers.
+- An LP relaxation with chain cuts was too weak to serve as a certificate: 99.3 against the true 90
+  at y = 196830.
+
+*Side remark (d).* Adding the prime 7 does not help the upper bound. For every 7-smooth s ≤ 43008 we
+checked, G_{2,3,5,7}(s) = Σ_v G(s/7^v) exactly, so the decomposition with P = {2,3,5,7} gives the
+same integral.
+
+## 5. Lower bound by an explicit construction: c\* ≥ 0.7195578030 (a + d)
+
+**Version 1: P = {2,3,5}.** Here φ = 4/15, and every u coprime to 30 has all its prime factors ≥ 7.
+For each such u ≤ n, let T_u be an admissible set of 5-smooth numbers in (Y/7, Y], where Y = n/u,
+and put A = ∪_u u·T_u. Every element of A lies in (n/7, n].
 
 If m′ = u′s′ divides m = us with u′ ≠ u, then u′ | u, so m/m′ ≥ 7. That is impossible for two
 numbers in (n/7, n]. So all divisibilities inside A stay within one class, and A is admissible.
 Hence g(n) ≥ Σ_u |T_u|, and c\* ≥ (4/15) ∫_1^{Y_max} B(y) y⁻² dy, where B(y) is the size of the
-chosen set for (y/7, y].
+chosen set for (y/7, y]. With Y_max = 10⁸ this gave c\* ≥ 0.71955306, and with Y_max = 10¹⁰ it gives
+c\* ≥ 0.71955363.
 
-With Y_max = 10⁸ (1918 distinct windows), this gives **c\* ≥ 0.71955306…**. This direction needs
-no proof of optimality: each chosen set is checked directly to be admissible (`code/lowerP.py`).
+**Where version 1 lost.** Between two 5-smooth numbers, G is constant. The window (y/7, y], however,
+loses its element x as soon as y passes 7x. At the 5-smooth points themselves the window loses
+almost nothing: B(s) = G(s) at every one of the 313 points s ≤ 10⁵, and at all but 4 of the 482
+points s ≤ 7·10⁵; those 4 cost 3·10⁻⁸ in total.
+The drops between those points cost about 4·10⁻⁶.
+
+**Version 2: P = {2,3,5,7}.** Here φ = 8/35, and the classes are the u coprime to 210, whose prime
+factors are ≥ 11. The same argument works with windows (Y/11, Y] of 7-smooth numbers, since now
+m/m′ ≥ 11. The set T(y) is:
+- for y ≤ Y₇ = 10⁷: the best 7-smooth set in (y/11, y] that CP-SAT found, checked directly;
+- for y > Y₇: the layered set ∪_v 7^v·W(y/7^v), where W(z) is the version 1 set for (z/7, z] when
+  z ≤ Y₅ = 10¹⁰, and empty when z > Y₅.
+
+The layers lie in (y/7, y], and 7^v x | 7^w x′ with v < w would need a ratio ≥ 7. So the layered set
+is admissible. Hence
+
+    c* ≥ (8/35) [ ∫_1^{Y₇} |T(y)| y⁻² dy + Σ_{v≥0} 7^{−v} ∫_{max(1, Y₇/7^v)}^{Y₅} |W(z)| z⁻² dz ],
+
+evaluated in exact rational arithmetic by `code/lb2357.py 1e7 1e10`. There are 3398 distinct 7-smooth
+windows and 3656 distinct 5-smooth windows. Every set is checked directly to be admissible, and a
+SHA-256 of all of them is printed. The result is
+
+    **c\* ≥ 0.719557803093…**   (`data/lb2357_10000000_10000000000.json`).
+
+This direction needs no proof of optimality from any solver: every set used is checked directly.
 
 ## 6. Reproduction
 
@@ -132,12 +227,21 @@ Python 3.13, OR-Tools 9.15, python-sat (RC2).
     python3 code/jumps.py in 1e7       # sharpness of the Lemma (optional)
     python3 code/exact.py 1000 4000    # exact g(n) for comparison (optional)
 
+Version 2:
+
+    python3 code/lb2357.py 1e7 1e10    # lower bound, §5 (~35 min on 4 cores)
+    python3 code/run_mn.py 1e7         # exact G(s), M/N model, §4.2 (writes g5_mn_10000000.txt)
+    python3 code/certify_ub.py Y0      # certificates (Lemma 4, two encodings) and the upper bound, §4.2
+
 Exact values for comparison (d): g(100) = 72, g(1000) = 722, g(2000) = 1438, g(4000) = 2879,
 g(8000) = 5755.
 
 ## 7. What this does not do
 
-It does not determine c\* exactly, and it says nothing about whether c\* is irrational. It also
+It does not determine c\* exactly; it fixes seven decimals, c\* = 0.7195578…. It says nothing about
+whether c\* is irrational. The new upper bound rests on CP-SAT's optimality proofs at the points
+listed in §4.2. Those were checked with a second encoding, not with a second solver, so a reader who
+wants the version 1 standard should use the upper bound 0.7195579. It also
 does not touch the two-fork problem #1062 itself, which [KK] settles.
 
 ## References

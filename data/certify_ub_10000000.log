@@ -1,0 +1,14 @@
+  H_2(1036800) n=255  M/N=43  orig=43  AGREE (588s)
+  H_2(1012500) n=255  M/N=43  orig=43  AGREE (50s)
+  H_2(944784) n=253  M/N=43  orig=43  AGREE (93s)
+point 3149280 G 130 F+C(z/5) 131
+  H_2(3149280) n=299  M/N=47  orig=47  AGREE (1492s)
+  certified
+point 3110400 G 129 F+C(z/5) 130
+  H_2(3110400) n=297  M/N=47  orig=47  AGREE (1670s)
+  certified
+point 1036800 G 113 F+C(z/5) 114
+  certified
+point 1012500 G 112 F+C(z/5) 113
+  certified
+Y0=10000000 points needing a certificate: 4  UB=0.719557816124  (3900s)

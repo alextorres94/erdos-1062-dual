@@ -9,7 +9,7 @@ and, with no computer at all, g(n) ≤ 13n/18 + F(n) for every n (F(n) = O(log n
 The best previous bounds were 0.7195 ≤ c* ≤ 0.788 (Davis [D], Remark 5).
 
 **Version 2 (28 Dec 2026).** Version 1 gave 0.7195530 ≤ c* ≤ 0.7195579, an interval of width
-4.8·10⁻⁶. This version narrows it to width 1.3·10⁻⁸, 371 times narrower. Two things are new:
+4.8·10⁻⁶. This version narrows it to width 1.3·10⁻⁸, 371 times narrower. What is new:
 - **Lower bound (§5).** It uses the explicit construction with P = {2,3,5,7}, checked set by set. The
   gain comes from the window: an element now leaves only at y = 11x, not at y = 7x. This step
   relies on no solver's optimality claim.
@@ -17,9 +17,10 @@ The best previous bounds were 0.7195 ≤ c* ≤ 0.788 (Davis [D], Remark 5).
   reformulation (Lemma 3) under which CP-SAT proves optimality in seconds; before, it did not finish.
   Every value below the bound already proven in version 1 is certified by a smaller subproblem
   (Lemma 4), which two different encodings solve to the same optimum.
-
-The version 1 upper bound 0.7195579 (double-checked with a second solver) stands as a fallback. With
-it, the interval is [0.7195578030, 0.7195578955], of width 9.2·10⁻⁸.
+- **No solver above 19440 (added 30 Dec 2026, after review).** Lemma 5 in §4.2, an argument from
+  the referee of row j1s4l5, bounds those subproblems by hand. With it, the upper bound 0.7195578162
+  follows from the same 210 values G(s), s ≤ 19440, that version 1 used, each confirmed by two
+  solvers. No solver's optimality proof above 19440 is needed.
 
 Claim labels: **(a)** elementary-rigorous, proved here. **(d)** computational, with the checks stated.
 
@@ -168,7 +169,50 @@ equals F(z) + C(z/5), so it is proven as in version 1.
 
 The bound (2) with these values gives **c\* ≤ 0.7195578162** (`data/ub_certified.json`).
 
-Checks we tried and could not use:
+**No solver above 19440.** The referee of row j1s4l5 pointed out that the H₂ subproblems need no
+solver. The argument rests on the equality case of the {2,3} lemma.
+
+**Lemma 5 (a).** Let A be an admissible subset of the {2,3}-grid up to y with |A| = F(y), and
+suppose a₀ = ⌊log₂ y⌋ is odd. Then:
+- (i) every row R_b, b ≤ b₀, meets A;
+- (ii) A contains 3^{b\*} and 2·3^{b\*} for some b\*, so 2·3^{b\*} ≤ y.
+
+*Proof.* In the proof of the {2,3} lemma, |A| is the number of rows meeting A (at most b₀ + 1)
+plus the number of double rows (at most ⌊(a₀ + 1)/2⌋). Equality forces both maxima, which gives
+(i). The intervals [a, a′] of the double rows are pairwise disjoint subsets of {0, …, a₀}, each
+with at least two integers. There are (a₀ + 1)/2 of them, so they split {0, …, a₀} into the pairs
+{2i, 2i + 1}. The pair {0, 1} belongs to a double row b\*, whose elements are 3^{b\*} and
+2·3^{b\*}. ∎
+
+**Corollary.** Let z ≥ 5 be such that ⌊log₂ z⌋ and ⌊log₂(z/5)⌋ are odd, and put
+c₀ = ⌊log₃(z/5)⌋. If 2·3^{c₀} > z/5 and 2·3^{c₀+1} > z, then H₂(z) ≤ F(z) + F(z/5) − 1.
+
+*Proof.* In an H₂ set A, the elements with v₅ = 0 form an admissible subset of the grid up to z.
+Those with v₅ = 1 are 5 times an admissible subset of the grid up to z/5. So |A| ≤ F(z) + F(z/5),
+and equality forces both parts to be extremal.
+- In the 5-part, row c₀ is the single point 3^{c₀}, because 2·3^{c₀} > z/5. So 5·3^{c₀} ∈ A by
+  (i). By (ii), 5·3^{c\*} ∈ A with 2·3^{c\*} ≤ z/5 < 2·3^{c₀}, so c\* < c₀.
+- In the other part, (ii) gives 3^{b\*} ∈ A with 2·3^{b\*} ≤ z < 2·3^{c₀+1}, so b\* ≤ c₀.
+
+Then 5·3^{c₀} is a multiple of two other elements, 5·3^{c\*} and 3^{b\*}. ∎
+
+With Lemma 4 (k = 2), this gives G(z) ≤ G(z/25) + F(z) + F(z/5) − 1 wherever the conditions hold.
+`code/certify_ub_nosolver.py` starts from the 210 version 1 values (s ≤ 19440, two solvers). It then
+applies only three rules, with every condition checked in exact arithmetic:
+- G(z) ≤ F(z) + G(z/5);
+- G(z) ≤ G(z′) + 1, for the preceding 5-smooth z′;
+- the bound above.
+
+The rules reproduce the CP-SAT value of G at all 768 five-smooth numbers up to 10⁷. Evaluating (2)
+with them gives the same rational number, **c\* ≤ 0.7195578162** (`data/ub_nosolver.json`). The third
+rule is needed only at 33 points between 885735 and 3149280, the 4 plateau ends among them. Every
+value below 885735, in particular the CP-SAT values between 19440 and 10⁵, follows from the first two
+rules alone.
+
+So the upper bound rests on no solver's optimality proof above 19440. Its computational input is
+exactly that of version 1.
+
+Checks we tried and could not use (no longer needed, given Lemma 5):
 - RC2 MaxSAT, SCIP, HiGHS and kissat did not finish H_2(1012500), nor G(196830), within 10 to 25
   minutes. So, unlike version 1, the new values were checked with one solver and two encodings,
   not with two solvers.
@@ -232,6 +276,7 @@ Version 2:
     python3 code/lb2357.py 1e7 1e10    # lower bound, §5 (~35 min on 4 cores)
     python3 code/run_mn.py 1e7         # exact G(s), M/N model, §4.2 (writes g5_mn_10000000.txt)
     python3 code/certify_ub.py Y0      # certificates (Lemma 4, two encodings) and the upper bound, §4.2
+    python3 code/certify_ub_nosolver.py 1e7   # the same upper bound with no solver above 19440 (Lemma 5; < 1 s)
 
 Exact values for comparison (d): g(100) = 72, g(1000) = 722, g(2000) = 1438, g(4000) = 2879,
 g(8000) = 5755.
@@ -239,10 +284,9 @@ g(8000) = 5755.
 ## 7. What this does not do
 
 It does not determine c\* exactly; it fixes seven decimals, c\* = 0.7195578…. It says nothing about
-whether c\* is irrational. The new upper bound rests on CP-SAT's optimality proofs at the points
-listed in §4.2. Those were checked with a second encoding, not with a second solver, so a reader who
-wants the version 1 standard should use the upper bound 0.7195579. It also
-does not touch the two-fork problem #1062 itself, which [KK] settles.
+whether c\* is irrational. Both bounds rest on computation: the lower bound on sets checked one by
+one, the upper bound on the 210 values G(s), s ≤ 19440, of version 1 (§4.2, Lemma 5). It also does
+not touch the two-fork problem #1062 itself, which [KK] settles.
 
 ## References
 
